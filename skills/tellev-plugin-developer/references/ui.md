@@ -53,4 +53,4 @@ module.exports = {
 
 在 `provides` 中声明 `settings.ui` 或 `creation.ui`，指定 `ui` 页面并申请 `ui.register`、`service.replace`。入口可通过 `window.tellev.plugin.params.route` 读取。处理已有角色或世界书时申请 `character.read`，检查对应的 `cardId` 或 `bookId`。
 
-外观设置示例见 `examples/modules/appearance`。生成服务与创作页面可以分开选择，页面可用 `window.tellev.stream("creation.generate", params, callbacks)` 发起流式生成。页面和离线生成示例分别见 `examples/modules/creation-notebook` 与 `examples/modules/creation-local`。
+外观设置示例见 [外观示例](https://github.com/braze-taffo/tellev-plugin-sdk/tree/main/examples/modules/appearance)。生成服务与创作页面可以分开选择，页面可用 `window.tellev.stream("creation.generate", params, callbacks)` 发起流式生成。页面和离线生成示例分别见 `examples/modules/creation-notebook` 与 `examples/modules/creation-local`。

@@ -1,0 +1,17 @@
+{
+  "name": "tellev-plugin-sdk",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Tellev 插件开发工具、接口声明、示例和 Agent Skill",
+  "license": "AGPL-3.0-only",
+  "repository": "github:braze-taffo/tellev-plugin-sdk",
+  "types": "plugin-sdk/tellev-plugin-sdk.d.ts",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "create": "node skills/tellev-plugin-developer/scripts/create-plugin.mjs",
+    "validate": "node plugin-sdk/tools/validate-plugin.mjs",
+    "pack": "node plugin-sdk/tools/package-plugin.mjs",
+    "sync-skill": "node plugin-sdk/tools/sync-skill.mjs",
+    "test": "node plugin-sdk/tools/generate-service-catalog.mjs --check && node plugin-sdk/tools/sync-skill.mjs --check && node --test plugin-sdk/tools/contract.test.mjs plugin-sdk/tools/standalone.test.mjs"
+  }
+}

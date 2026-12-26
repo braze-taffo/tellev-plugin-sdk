@@ -1,21 +1,46 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>我的独立插件应用</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>随手计数</title>
   <style>
-    body { margin: 0; padding: 16px; font-family: -apple-system, sans-serif; }
+    :root { color-scheme: light dark; font: 17px system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 28rem; padding: 2rem 1.25rem; }
+    h1 { font-size: 1.5rem; overflow-wrap: anywhere; }
+    output { display: block; margin: 1.5rem 0; font: 600 4rem system-ui; }
+    button { min-height: 48px; padding: .75rem 1.5rem; border: 0; border-radius: 1rem; font: inherit; }
+    #add { background: #215faa; color: white; margin-right: .75rem; }
+    #add:disabled { opacity: .6; }
   </style>
 </head>
 <body>
-  <h2>独立应用插件模板</h2>
-  <p id="info">正在连接 Tellev 插件中枢...</p>
-  <button onclick="window.tellev.ui.close()">关闭页面</button>
+  <h1 id="title">随手计数</h1>
+  <output id="count" aria-live="polite">—</output>
+  <button id="add" disabled>记一次</button><button id="close">关闭</button>
+  <p id="notice" role="status"></p>
   <script>
-    window.tellev.call("myapp.status", {}).then((res) => {
-      document.getElementById("info").textContent = "已连接插件中枢：" + JSON.stringify(res);
-    });
+    const add = document.getElementById("add");
+    const notice = document.getElementById("notice");
+    async function refresh(increment) {
+      add.disabled = true;
+      try {
+        const result = await window.tellev.call("myapp.status", { increment });
+        if (result.needsStorage) {
+          notice.textContent = "请到插件中心允许插件存储，然后重新打开页面。";
+          return;
+        }
+        document.getElementById("title").textContent = result.name;
+        document.getElementById("count").textContent = result.count;
+        notice.textContent = "";
+        add.disabled = false;
+      } catch {
+        notice.textContent = "无法连接插件服务，请在 Tellev 内打开并检查插件是否已启用和授权。";
+      }
+    }
+    add.onclick = () => refresh(true);
+    document.getElementById("close").onclick = () => window.tellev?.ui.close();
+    refresh(false);
   </script>
 </body>
 </html>

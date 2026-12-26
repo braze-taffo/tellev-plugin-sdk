@@ -1,62 +1,52 @@
 ---
 name: tellev-plugin-developer
-description: 开发、校验、打包并测试 Tellev 插件（插件架构分支，含可替换业务页面、模拟微信、媒体和语音、插槽、事件和消息处理管线）。用于帮助普通用户或开发者从零创建功能插件、自定义服务插件、可替换核心引擎插件（提示词/模型/聊天/主界面）或独立多页面应用插件。
+description: 为 Tellev 2.0.0 创建、修改、验证和打包可安装的 .tvplugin 插件。适用于聊天按钮、消息处理、独立 WebView 页面、QuickJS 服务、插件间通信和替换聊天或提示词等功能。也适用于诊断清单、权限、连接、安装及升级问题。
 ---
 
-# Tellev 官方插件开发 Skill（插件架构分支）
+# 开发 Tellev 插件
 
-本 Skill 面向 AI Coding Agent（Codex / Claude Code / Antigravity 等）与开发者，用于在不修改 Tellev 主程序、不重新编译 APK 的前提下，独立开发可安装的 Tellev 插件包（`.tvplugin` / `.zip`）。
+交付能在用户手机上安装的插件和可继续修改的源码。普通插件开发只需要 Node.js 22 或更高版本。本目录自带工具、模板、类型和接口说明，无需 Android 工程、联网或安装 npm 依赖。
 
-本版以插件分支第八轮为准。替换现有功能或接入共用存档时，先定位[页面与业务服务](references/modules.md)和[宿主接口](references/host-api.md)。清单的 `minHostVersion` 只比较版本号，同版本的旧构建可能缺少入口。请在目标构建安装验证。需要接入聊天时先读 [事件与管线](references/events.md) 和 [11 个界面插槽](references/ui.md)。
+## 从用户的目标选择入口
 
-## 一、核心原则
+先确定用户要在哪里看到什么结果。已有插件直接在原工程上改，保留原 ID、用户数据格式和未提交的修改。新建时按最小可用功能选择模板。
 
-1. **官方插件与第三方插件同等能力**：内置 Kotlin 和外部 JS 插件共用服务、连接和逐项授权规则。外部包用 QuickJS 和 WebView，内置页面也可用 Compose。用户授予的 `service.replace` 只决定能否接管业务入口。
-2. **逻辑与 UI 分离**：
-   - `main.js` 运行在独立的 QuickJS 沙箱（低内存、无界面常驻/按需唤醒），负责服务提供、事件监听、管线处理与后台逻辑。
-   - `ui/index.html` 运行在独立按需隔离 WebView 中，离开页面即释放内存，通过 `window.tellev` 与宿主及自身 `main.js` 通信。
-3. **优先依赖服务接口而非插件 ID**：例如生图依赖 `image.generate`，生成回复依赖 `llm.generate`，由中枢按用户连接配置自动或手动路由。
-4. **允许自由声明新服务与新事件**：若现有服务不满足需求（如好感度、修仙境界、背包系统），可直接定义新命名空间服务与事件，无需修改宿主。
-5. **最小必要权限原则**：只申请实际使用的权限；绝不尝试读取 API Key、用户凭据或其他插件私有存储。
+| 用户想要的结果 | 模板 | 先读 |
+| --- | --- | --- |
+| 在输入框插入文字，给消息加菜单，监听事件 | `basic` | [界面入口](references/ui.md)、[事件和管线](references/events.md) |
+| 给其他插件提供能力，接管提示词、模型、聊天引擎 | `service` | [服务列表](references/services.md)、[业务参数](references/modules.md) |
+| 打开单独页面、仪表盘或社交应用 | `app` | [QuickJS 与页面接口](references/api.md)、[页面和入口](references/ui.md) |
 
-## 二、标准开发流程（10 步闭环）
+若用户只要聊天按钮，无需附加独立网页。若要接管系统页面，先查 [宿主接口](references/host-api.md) 和 [共享数据类型](references/data-types.md)，优先复用已有数据。涉及角色脚本或模板时查 [酒馆兼容范围](references/compatibility.md)。
 
-1. **明确用户需求与插件形态**：
-   - 仅后台监听/统计/插槽动作 → 使用 `templates/basic-plugin/`
-   - 提供新服务或替换提示词/模型服务 → 使用 `templates/service-plugin/`
-   - 拥有独立多页交互界面（如社交、RPG 面板、第二套主界面）→ 使用 `templates/app-plugin/`
-2. **查阅已有服务与事件目录**：先读 [references/services.md](references/services.md) 与 [references/events.md](references/events.md)，优先复用已有接口。涉及共享数据、文件、联网、受控面板或兼容引擎时，先查 [宿主接口与最小示例](references/host-api.md)。`host.*` 只能调用，不能声明为提供者。
-3. **确定所需权限**：对照 [references/permissions.md](references/permissions.md)，仅列出必需权限；说明每项权限的用途和拒绝后的行为。只默认开启清单里声明的四种基础权限，其他权限由用户在「插件中心 → 权限」选择。
-4. **设计自定义服务与事件（按需）**：使用 `<domain>.<action>` 命名规范（支持 `camelCase`，如 `affection.getScore`、`affection.onLevelUp`）。
-5. **遵循公共数据类型**：对照 [references/data-types.md](references/data-types.md) 使用 `Character`, `Persona`, `Session`, `Message`, `WorldBook`, `Prompt`, `GenerationRequest`, `GenerationResult`, `Image`, `Audio`, `Video`, `Resource`。
-6. **编写 `manifest.json`**：对照 [references/manifest.md](references/manifest.md)，确保 `id` 全局唯一（推荐 `community.<name>`）、版本号为 SemVer、所有入口均为相对路径且无 `..`。
-7. **实现 `main.js`（与可选 `ui/index.html`）**：对照 [references/api.md](references/api.md) 与 [references/ui.md](references/ui.md) 实现业务逻辑、声明式 UI 插槽或独立页面。
-8. **运行离线校验器修正至零错误**：
-   ```bash
-   node skills/tellev-plugin-developer/scripts/validate-plugin.mjs <插件目录>
-   ```
-9. **打包为可安装插件包（`.tvplugin`）**：
-   ```bash
-   node skills/tellev-plugin-developer/scripts/package-plugin.mjs <插件目录> ./dist/<id>-<version>.tvplugin
-   ```
-10. **安装与验收指引**：告知用户在 Tellev「扩展 → 插件中心 → 安装插件包」选择生成的 `.tvplugin` 文件，并说明需要开启的高风险权限、界面入口及服务连接切换位置。
+## 在用户工作区创建
 
-## 三、交付前的运行检查
+以下命令从完整 SDK 仓库根目录运行。若本 Skill 单独安装，将命令里的 `skills/tellev-plugin-developer` 换成当前 `SKILL.md` 所在目录的绝对路径。带空格的路径要加引号。源文件和产物写在用户工作区，不要直接修改 Skill 模板。
 
-- 在实际使用的界面点击入口，检查草稿、返回页面或横幅。需要动态入口或管线时在 `activate` 注册。不要按首次启动的授权状态永久跳过注册。
-- 在未授权、已授权、撤权后三种状态分别验证。把 `chat.read`、`chat.write`、`character.read`、`prompt.modify` 的用途列清楚，未获授权时仍保留可用功能。
-- 同时看保存后的原文和屏幕上的文字。流式更新是累计快照。订阅事件要处理重复启用、页面关闭与取消，不要用 `message.render` 持久化或发通知。
-- 仓库中 `examples/plugins/community-story-markers` 覆盖全部插槽和四个文本阶段，`community-mini-social` 演示页面关闭后的通知、会话定位与提示词注入。只有 Skill 时可从 `templates/basic-plugin` 直接开始。
+```sh
+node skills/tellev-plugin-developer/scripts/create-plugin.mjs myname.cue "插入旁白" --template basic
+```
 
-## 四、参考文档索引
+默认写入 `plugins/myname.cue/`。用 `--out` 指定其他新目录，已有目录不会被覆盖。示例 ID、名称和行为应换成用户的实际需求。模板是起点，交付前去掉无关的示范功能、描述和权限。
 
-- [架构与运行环境](references/architecture.md)
-- [Manifest 清单规范](references/manifest.md)
-- [JavaScript SDK API](references/api.md)
-- [宿主接口、数据版本与错误处理](references/host-api.md)
-- [公共服务目录（可自动生成）](references/services.md)
-- [公共事件目录](references/events.md)
-- [UI 插槽与独立 WebView 页面](references/ui.md)
-- [权限清单与安全边界](references/permissions.md)
-- [酒馆兼容性与内容归属规则](references/compatibility.md)
-- [公共数据类型定义](references/data-types.md)
+## 实现行为
+
+- 对照 [清单说明](references/manifest.md) 和 [JSON Schema](references/manifest.schema.json)。固定唯一的第三方 ID，升级时递增 `version`。只声明实际支持的最低宿主版本。入口用包内相对路径。
+- 核对 [机器可读服务目录](references/service-catalog.generated.json) 和 [类型定义](references/tellev-plugin-sdk.d.ts)。优先调用已有服务。自定义名称用自己的命名空间，调用方与提供方约定参数和返回值。`host.*` 只能调用。
+- `main.js` 在 QuickJS 运行，使用 `module.exports.activate(ctx)` 注册处理器。不要依赖 Node.js、DOM 或外部 npm 包。页面在隔离 WebView 运行，通过 `window.tellev` 与宿主通信。显示用户内容用 `textContent`。见 [生命周期](references/architecture.md)。
+- 按 [权限列表](references/permissions.md) 声明必要权限。按钮插入草稿可以只用 `ui.register`。联网、读取聊天、发消息和替换服务另有授权要求。未授权或撤权时提示所需权限，保留其他操作。不要索取或打包 API 密钥。
+- 注册逻辑放在启用阶段，执行时判断权限和当前会话。跨会话数据用对应会话的存储。同一事件避免重复处理。保存文本与仅显示文本应分别验证。
+
+## 校验、打包、交付
+
+在终端实际运行校验和打包，修正错误后再交付。输出文件放在插件源码目录之外。
+
+```sh
+node skills/tellev-plugin-developer/scripts/validate-plugin.mjs plugins/myname.cue --json
+node skills/tellev-plugin-developer/scripts/package-plugin.mjs plugins/myname.cue dist/myname.cue-1.0.0.tvplugin
+```
+
+1. 查看最终包的文件列表，根目录应有 `manifest.json`，声明的入口都在包内。不要包含私人数据、凭据、调试日志或其他插件的包。
+2. 对新行为做最小测试。能使用隔离的 Tellev 测试环境时，检查入口、关键操作、关闭重开，以及授权和撤权后的结果。若只做了离线检查，明确说明尚未在 App 中验证。
+3. 给用户源码目录、实际的 `.tvplugin` 文件、权限用途和简明试用步骤。安装路径为「扩展 → 插件中心 → 安装插件包」。替换服务时还需在「权限」授权，在「连接」选择提供者，并说明如何切回。
+4. 用户要求上架时说明 [插件市场](https://tellev.tellev.click/plugins/) 的流程。开发和打包本身不代表用户授权公开上传。

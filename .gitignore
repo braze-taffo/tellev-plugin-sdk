@@ -1,0 +1,14 @@
+/plugins/
+/dist/
+*.tvplugin
+*.zip
+node_modules/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.jks
+*.keystore

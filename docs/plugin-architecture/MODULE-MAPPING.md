@@ -1,6 +1,6 @@
 # 模块与插件映射对照表
 
-按原有代码位置查找默认提供者和 65 个可替换业务服务。路径相对 `app/src/main/java/app/tellev`。服务名对应“插件中心 → 连接”的项目。提供者之间的交互、实际验证范围和宿主边界见[第八轮验收](ROUND8-FIX-REPORT.md)。
+按原有代码位置查找默认提供者和 65 个可替换业务服务。源码路径相对 [Tellev 主仓库](https://github.com/braze-taffo/tellev/tree/d692d79d5c96d5253c29f8b8a6c443702fbdce4b/app/src/main/java/app/tellev)。服务名对应“插件中心 → 连接”的项目。提供者之间的交互、实际验证范围和宿主边界见[主仓库的验收记录](https://github.com/braze-taffo/tellev/blob/d692d79d5c96d5253c29f8b8a6c443702fbdce4b/docs/plugin-architecture/ROUND8-FIX-REPORT.md)。
 
 | 原有模块 / 文件 | 默认插件 ID | 提供服务 / 插槽 / 区域 | 当前实现方式 | 可被第三方替换 |
 | --- | --- | --- | --- | --- |

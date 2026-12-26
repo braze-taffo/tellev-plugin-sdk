@@ -6,7 +6,7 @@
 - 默认情况下，角色卡与旧版扩展由内置插件调度到原有的 `WebViewJsExtensionHost`。切换提供者不会给旧脚本新增宿主权限。
 - 扩展与命令使用 `compat.st`，角色卡和预设脚本使用 `compat.tavern-helper`。仅宿主可以提交脚本。替换时由新处理器管理装载和清理，不能依赖原生 WebView 的令牌。
 - 变量和模板分别使用 `compat.mvu` 与 `compat.ejs`。处理器要区分会话和候选回复。失效的指定连接将阻断调用。
-- 具体字段、事件与授权条件见仓库中的 `docs/plugin-architecture/COMPAT-SCRIPTS.md` 和 `docs/plugin-architecture/COMPAT-TEMPLATES.md`。
+- 具体字段、事件与授权条件见[脚本接口](compat-scripts.md) 和 [模板与变量](compat-templates.md)。
 
 ## 二、内容归属声明（防止跨插件标签冲突）
 当插件会在正文回复中引入专用结构块（如 `<wechat>`、`<moments>`、`<inventory>`、`<status>`）时，在 `manifest.json` 声明 `contentRegions` 或运行时调用 `ctx.regions.claim(...)`：

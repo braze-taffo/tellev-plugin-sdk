@@ -1,8 +1,8 @@
 # Tellev Plugin JavaScript SDK 参考
 
-完整 TypeScript 定义见 `plugin-sdk/tellev-plugin-sdk.d.ts`。
+完整 TypeScript 定义见 [类型定义](tellev-plugin-sdk.d.ts)。
 
-`minHostVersion` 使用三段版本号。宿主取应用版本的前三段，忽略调试后缀和第四段修订号。要求打开语音设置面板 `settings/tts` 的插件应声明 `"minHostVersion": "1.7.3"`，同时检查面板权限。
+`minHostVersion` 使用三段版本号。宿主取应用版本的前三段，忽略调试后缀和第四段修订号。要求打开语音设置面板 `settings/tts` 的插件在这套 SDK 中建议声明 `"minHostVersion": "2.0.0"`，同时检查面板权限。
 
 ## 一、逻辑入口 (`main.js`，运行于 QuickJS 独立沙箱)
 
@@ -15,7 +15,7 @@
   "id": "community.counter",
   "name": "场记计数",
   "version": "1.0.0",
-  "minHostVersion": "1.7.2",
+  "minHostVersion": "2.0.0",
   "main": "main.js",
   "lifecycle": "background_events",
   "permissions": ["events", "storage", "ui.register", "chat.read"],

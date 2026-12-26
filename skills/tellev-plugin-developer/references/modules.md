@@ -1,4 +1,4 @@
-# 第八轮业务服务
+# Tellev 业务服务
 
 从清单的 `provides` 声明接管项。申请 `service.replace`，让用户在连接页选择提供者。页面在 `ui` 声明包内 HTML，服务处理器在 `main.js` 的 `activate(ctx)` 里用 `ctx.provide(name, handler)` 注册。调用端需要 `service.call` 和相应的业务权限。调用链的中间插件同样要有读取和写入本次数据的权限。宿主保留接口见[宿主接口](host-api.md)。
 

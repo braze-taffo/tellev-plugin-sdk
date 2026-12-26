@@ -1,6 +1,6 @@
 # Tellev 插件公共数据类型规范
 
-为保障不同插件（聊天界面、聊天引擎、提示词引擎、模型供应商、社交、媒体、RPG 等）之间的无缝互操作，所有标准服务遵循以下 JSON 数据结构（完整 TS 接口见 `plugin-sdk/tellev-plugin-sdk.d.ts`）：
+为保障不同插件（聊天界面、聊天引擎、提示词引擎、模型供应商、社交、媒体、RPG 等）之间的无缝互操作，所有标准服务遵循以下 JSON 数据结构（完整 TS 接口见 [类型定义](tellev-plugin-sdk.d.ts)）：
 
 - **Character**：`{ id, name, description, personality?, scenario?, firstMessage?, active? }`
 - **Persona**：`{ id, name, description }`

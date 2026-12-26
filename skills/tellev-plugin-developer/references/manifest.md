@@ -1,13 +1,14 @@
 # `manifest.json` 规范
 
-JSON Schema 权威定义：`plugin-sdk/schemas/manifest.schema.json`。
+[JSON Schema](manifest.schema.json) 可用于编辑器补全。打包前还要运行校验脚本，检查入口文件和权限组合。
 
 ## 必填字段
 - `id`：`^[a-z0-9][a-z0-9._-]{1,63}$`，第三方插件推荐使用 `community.<name>` 或 `<author>.<name>`；严禁冒用 `tellev.*` 官方 ID。
 - `name`：1–64 字符的可读名称。
 - `version`：SemVer（如 `1.0.0`）。
+- `main` 和 `ui` 至少提供一项。页面必须声明 `ui.register`，插件不得声明自己是官方插件。
 
-## 常用可选字段
+## 入口和可选字段
 - `author`, `description`, `category`, `minHostVersion`（默认 `1.7.0`）
 - `main`：逻辑入口相对路径（如 `main.js`），严禁绝对路径或 `..`
 - `ui`：独立页面入口相对路径（如 `ui/index.html`）

@@ -9,7 +9,7 @@ import vm from "node:vm";
 
 const ID_RE = /^[a-z0-9][a-z0-9._-]{1,63}$/;
 const SERVICE_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,79}$/;
-const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const SEMVER_RE = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]+)?$/;
 const VALID_PERMS = new Set([
   "character.read", "chat.read", "chat.write", "prompt.modify", "llm.invoke",
   "network", "files", "media", "clipboard", "microphone",
@@ -40,13 +40,13 @@ function checkRelPath(rootDir, rel, pointer, diagnostics) {
     diagnostics.push({ pointer, severity: "error", message: "路径不能为空白" });
     return;
   }
-  if (rel.startsWith("/") || rel.startsWith("\\") || rel.includes(":")) {
+  if (rel.startsWith("/") || rel.includes("\\") || rel.includes(":") || rel.includes("\0")) {
     diagnostics.push({ pointer, severity: "error", message: `路径 '${rel}' 必须为相对路径` });
     return;
   }
-  const segs = rel.replace(/\\/g, "/").split("/");
-  if (segs.some((s) => s === ".." || s === ".")) {
-    diagnostics.push({ pointer, severity: "error", message: `路径 '${rel}' 禁止包含 '..' 或 '.'` });
+  const segs = rel.split("/");
+  if (segs.some(s => !s || s.startsWith(".") || s === "node_modules" || s.trim() !== s)) {
+    diagnostics.push({ pointer, severity: "error", message: "入口须为包内可见文件，请使用 / 分隔路径" });
     return;
   }
   const full = path.resolve(rootDir, rel);
@@ -54,7 +54,8 @@ function checkRelPath(rootDir, rel, pointer, diagnostics) {
     diagnostics.push({ pointer, severity: "error", message: `路径越界: ${rel}` });
     return;
   }
-  if (!fs.existsSync(full) || !fs.statSync(full).isFile()) {
+  if (!fs.existsSync(full) || !fs.statSync(full).isFile() || !segs.every((s, i) =>
+    fs.readdirSync(path.join(rootDir, ...segs.slice(0, i))).includes(s))) {
     diagnostics.push({ pointer, severity: "error", message: `声明的入口文件不存在: ${rel}` });
   }
 }
@@ -66,8 +67,37 @@ export function validatePluginDir(pluginDir) {
     return { valid: false, diagnostics: [{ pointer: "/", severity: "error", message: `目录不存在: ${pluginDir}` }] };
   }
 
+  // Check the tree before opening any declared entry. A linked file is not part of the package.
+  const stack = [absDir];
+  let count = 0, bytes = 0;
+  while (stack.length) {
+    const cur = stack.pop();
+    for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+      const file = path.join(cur, entry.name);
+      const rel = path.relative(absDir, file).split(path.sep).join("/");
+      if (entry.isSymbolicLink() || (!entry.isDirectory() && !entry.isFile())) {
+        return { valid: false, diagnostics: [{ pointer: "/", severity: "error", message: "不支持链接或特殊文件 " + rel }] };
+      }
+      if (entry.name === "node_modules" || entry.name === ".DS_Store" || entry.name.startsWith(".git")) continue;
+      if (entry.name.startsWith(".") || entry.name.trim() !== entry.name ||
+          /[:\\\x00-\x1f]/.test(entry.name) || rel.length > 220 || rel.split("/").length > 16) {
+        diagnostics.push({ pointer: "/", severity: "error", message: "请移除隐藏文件或调整路径 " + rel });
+      }
+      if (entry.isDirectory()) stack.push(file);
+      else {
+        const size = fs.statSync(file).size;
+        bytes += size;
+        if (++count > 500 || bytes > 32 * 1024 * 1024) {
+          return { valid: false, diagnostics: [{ pointer: "/", severity: "error", message: "解压后最多 500 个文件、32 MiB" }] };
+        }
+        if (rel === "manifest.json" && size > 128 * 1024) {
+          return { valid: false, diagnostics: [{ pointer: "/", severity: "error", message: "manifest.json 不能超过 128 KiB" }] };
+        }
+      }
+    }
+  }
   const manifestPath = path.join(absDir, "manifest.json");
-  if (!fs.existsSync(manifestPath)) {
+  if (!fs.readdirSync(absDir).includes("manifest.json") || !fs.statSync(manifestPath).isFile()) {
     return { valid: false, diagnostics: [{ pointer: "/", severity: "error", message: "缺少 manifest.json" }] };
   }
 
@@ -81,29 +111,41 @@ export function validatePluginDir(pluginDir) {
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
     return { valid: false, diagnostics: [{ pointer: "/", severity: "error", message: "清单需要一个对象" }] };
   }
+  for (const [key, length] of Object.entries({
+    id: 64, name: 64, description: 600, category: 32, author: 80, version: 64, minHostVersion: 64,
+  })) {
+    const value = manifest[key];
+    if (value !== undefined && (typeof value !== "string" || [...value].length > length ||
+        /[\x00-\x08\x0b-\x1f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/u.test(value))) {
+      diagnostics.push({ pointer: "/" + key, severity: "error", message: "需要有效文本，最多 " + length + " 个字符" });
+    }
+  }
   if (typeof manifest.id !== "string" || !ID_RE.test(manifest.id) || manifest.id.startsWith("tellev.")) {
     diagnostics.push({ pointer: "/id", severity: "error", message: `插件 ID '${manifest.id}' 格式不合法` });
   }
-  if (manifest.official === true) {
-    diagnostics.push({ pointer: "/official", severity: "warning", message: "第三方插件安装时宿主会强制忽略 official=true" });
+  if (manifest.official !== undefined && manifest.official !== false) {
+    diagnostics.push({ pointer: "/official", severity: "error", message: "市场只接受第三方插件，请移除 official 字段" });
   }
   if (typeof manifest.name !== "string" || !manifest.name.trim() || manifest.name.length > 64) {
     diagnostics.push({ pointer: "/name", severity: "error", message: "插件名称不能为空且不超过 64 字" });
   }
-  if (!SEMVER_RE.test(String(manifest.version || ""))) {
+  if (typeof manifest.version !== "string" || !SEMVER_RE.test(manifest.version)) {
     diagnostics.push({ pointer: "/version", severity: "error", message: `版本号 '${manifest.version}' 必须遵循 SemVer` });
   }
-  if (manifest.minHostVersion && !SEMVER_RE.test(String(manifest.minHostVersion))) {
+  if (manifest.minHostVersion !== undefined && (typeof manifest.minHostVersion !== "string" || !SEMVER_RE.test(manifest.minHostVersion))) {
     diagnostics.push({ pointer: "/minHostVersion", severity: "error", message: "minHostVersion 必须遵循 SemVer" });
   }
 
   checkRelPath(absDir, manifest.main, "/main", diagnostics);
   checkRelPath(absDir, manifest.ui, "/ui", diagnostics);
+  if (!manifest.main && !manifest.ui) {
+    diagnostics.push({ pointer: "/", severity: "error", message: "需要 main 或 ui 入口" });
+  }
 
   if (manifest.lifecycle !== undefined && !["on_demand", "eager", "background_events"].includes(manifest.lifecycle)) {
     diagnostics.push({ pointer: "/lifecycle", severity: "error", message: "未知的插件加载策略" });
   }
-  if (typeof manifest.main === "string" && manifest.main) {
+  if (typeof manifest.main === "string" && manifest.main && !diagnostics.some(d => d.pointer === "/main")) {
     const mainFull = path.resolve(absDir, manifest.main);
     if (fs.existsSync(mainFull)) {
       try {
@@ -139,6 +181,12 @@ export function validatePluginDir(pluginDir) {
   }
 
   const perms = Array.isArray(manifest.permissions) ? manifest.permissions : [];
+  if (new Set(perms).size !== perms.length || perms.length > 40) {
+    diagnostics.push({ pointer: "/permissions", severity: "error", message: "请移除重复权限，最多声明 40 项" });
+  }
+  if (manifest.ui && !perms.includes("ui.register")) {
+    diagnostics.push({ pointer: "/permissions", severity: "error", message: "独立页面需要声明 ui.register" });
+  }
   if (manifest.permissions !== undefined && !Array.isArray(manifest.permissions)) {
     diagnostics.push({ pointer: "/permissions", severity: "error", message: "permissions 必须为数组" });
   }
@@ -223,19 +271,6 @@ export function validatePluginDir(pluginDir) {
   });
   if (Array.isArray(entries) && entries.length > 0 && !perms.includes("ui.register")) {
     diagnostics.push({ pointer: "/permissions", severity: "error", message: "使用插槽需要声明 ui.register" });
-  }
-
-  // 检查包内不允许符号链接
-  const stack = [absDir];
-  while (stack.length) {
-    const cur = stack.pop();
-    for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
-      if (entry.isSymbolicLink()) {
-        diagnostics.push({ pointer: "/", severity: "error", message: `插件目录禁止包含符号链接: ${entry.name}` });
-      } else if (entry.isDirectory()) {
-        stack.push(path.join(cur, entry.name));
-      }
-    }
   }
 
   return {

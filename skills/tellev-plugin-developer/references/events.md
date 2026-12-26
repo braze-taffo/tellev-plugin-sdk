@@ -1,6 +1,6 @@
 # 事件与处理管线
 
-以下约定适用于插件分支第八轮。`ctx` 在 QuickJS 的 `main.js` 中可用，`window.tellev` 在插件页面可用。替换聊天引擎或界面后，替代实现自行负责其内部的发送、生成和显示。下文的处理时机以自带的聊天引擎和界面为准。
+以下约定适用于 Tellev 2.0.0。`ctx` 在 QuickJS 的 `main.js` 中可用，`window.tellev` 在插件页面可用。替换聊天引擎或界面后，替代实现自行负责其内部的发送、生成和显示。下文的处理时机以自带的聊天引擎和界面为准。
 
 ## 订阅与发布
 
@@ -78,4 +78,4 @@ module.exports = {
 | `prompt.after_build` | `sessionId, characterId, characterName, messages`。保留原消息的 `_tellevIndex`、名称、附件、`channel`、`wireFields` 和 `chatMessageId`，避免丢失上下文 |
 | `prompt.tail` | `sessionId, characterId, tailPrompt`，在末尾追加提示文本 |
 
-完整例子见仓库 `examples/plugins/community-story-markers`。先启用再授权，输入 `[[scene]] A[[pause]][[star]]`，聊天页应显示「【场景】 A……★」，保存的原文保留 `[[star]]`。
+完整例子见仓库 [故事标记](https://github.com/braze-taffo/tellev-plugin-sdk/tree/main/examples/plugins/community-story-markers)。先启用再授权，输入 `[[scene]] A[[pause]][[star]]`，聊天页应显示「【场景】 A……★」，保存的原文保留 `[[star]]`。

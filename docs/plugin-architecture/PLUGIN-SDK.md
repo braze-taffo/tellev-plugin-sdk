@@ -5,9 +5,9 @@
 - `plugin-sdk/schemas/manifest.schema.json`：清单 JSON Schema 权威定义
 - `plugin-sdk/tellev-plugin-sdk.d.ts` 提供 TypeScript API 与公共数据类型定义
 - `plugin-sdk/service-catalog.generated.json`：由 `PluginModels.kt` 自动提取的公共服务/事件/插槽/管线目录
-- `plugin-sdk/tools/validate-plugin.mjs`：零依赖离线校验器（与 Kotlin `PluginManifestValidator` 规则对齐）
+- `plugin-sdk/tools/validate-plugin.mjs`：零依赖离线校验器（检查清单、入口、权限和打包限制）
 - `plugin-sdk/tools/package-plugin.mjs`：零依赖 `.tvplugin`（ZIP）打包器
-- `skills/tellev-plugin-developer/`：面向 AI Agent（Codex / Claude Code / Antigravity）的官方插件开发 Skill、11 份参考手册与 3 套最小模板
+- `skills/tellev-plugin-developer/`：面向 AI Agent（Codex / Claude Code / Antigravity）的官方插件开发 Skill、接口手册与 3 套最小模板
 
 ## 2. 快速验证与打包命令
 
@@ -16,10 +16,10 @@
 node plugin-sdk/tools/validate-plugin.mjs examples/plugins/community-mini-social
 
 # 打包为可安装的 .tvplugin 包
-node plugin-sdk/tools/package-plugin.mjs examples/plugins/community-mini-social app/build/plugin-packages/community-mini-social.tvplugin
+node plugin-sdk/tools/package-plugin.mjs examples/plugins/community-mini-social dist/community-mini-social.tvplugin
 
-# 从 Kotlin 源码重新生成服务目录 JSON
-node skills/tellev-plugin-developer/scripts/generate-service-catalog.mjs
+# 离线核对服务目录与公开接口快照
+node plugin-sdk/tools/generate-service-catalog.mjs --check
 ```
 
 ## 3. 独立示例插件清单（`examples/plugins/`）
@@ -81,7 +81,7 @@ node skills/tellev-plugin-developer/scripts/generate-service-catalog.mjs
 
 调用 `prompt.build` 需要 `prompt.modify`。使用官方构建器读取本地会话、角色等数据还需 `chat.read` 和 `character.read`。升级时新增敏感权限需要用户在插件权限页授权。
 
-## 6. 第五轮共享接口
+## 6. 共享接口
 
 优先查看 [宿主接口速查](HOST-API.md)。`host.settings`、`host.library`、`host.creation`、`host.conversation`、`host.wechat` 等接口与具体页面插件独立。停用内置页面后仍可使用。页面只需声明要接管的服务。`social.wechat.ui`、`creation.ui`、`settings.ui` 可分别替换。页面授权不会自动开放相关数据。
 
@@ -123,13 +123,13 @@ node skills/tellev-plugin-developer/scripts/generate-service-catalog.mjs
 
 同一套规则适用于内置服务和第三方服务。可安装的例子见 [第三方关键词记忆插件](../../examples/plugins/community-keyword-memory/)。
 
-## 9. 第七轮的聊天插件
+## 9. 聊天插件
 
-本版已合入主线 1.7.3。安装器用应用版本的前三段判断 `minHostVersion`，例如 1.7.3-debug 和 1.7.3.1 都按 1.7.3 检查。需要 `settings/tts` 的插件请声明最低版本 1.7.3。旧试验包的版本号可能相同，使用可选服务前仍须检查它是否可用。详见 [11 个界面插槽和跳转条件](../../skills/tellev-plugin-developer/references/ui.md)、[21 个标准事件与 9 个管线阶段](../../skills/tellev-plugin-developer/references/events.md) 和 [权限组合](../../skills/tellev-plugin-developer/references/permissions.md)。
+此仓库面向 Tellev 2.0.0。清单建议使用 `"minHostVersion": "2.0.0"`。宿主取版本号前三段比较，调用可选服务前仍须检查可用性。详见 [11 个界面插槽和跳转条件](../../skills/tellev-plugin-developer/references/ui.md)、[21 个标准事件与 9 个管线阶段](../../skills/tellev-plugin-developer/references/events.md) 和 [权限组合](../../skills/tellev-plugin-developer/references/permissions.md)。
 
 ```bash
 node plugin-sdk/tools/validate-plugin.mjs examples/plugins/community-story-markers
-node plugin-sdk/tools/package-plugin.mjs examples/plugins/community-story-markers app/build/plugin-packages/community.story-markers.tvplugin
+node plugin-sdk/tools/package-plugin.mjs examples/plugins/community-story-markers dist/community.story-markers.tvplugin
 node --test plugin-sdk/tools/contract.test.mjs
 ```
 
@@ -140,7 +140,7 @@ node --test plugin-sdk/tools/contract.test.mjs
 
 普通用户无需安装示例即可使用原有功能。此示例覆盖所有位置以方便验收，实际插件宜只选择必要入口。
 
-## 10. 第八轮的业务模块
+## 10. 可替换业务模块
 
 原生选择器支持按调用方连接资料列表。微信的剧情读取按请求固定会话，主题服务直接影响页面配色，全局变量命令可单独替换。见[列表和剧情](../../skills/tellev-plugin-developer/references/modules.md#列表主题与剧情来源)及[脚本变量](../../skills/tellev-plugin-developer/references/modules.md#酒馆全局变量)。
 
@@ -163,4 +163,4 @@ node --test plugin-sdk/tools/contract.test.mjs
 - [随身相册](../../examples/plugins/community-pocket)在独立页面、导航标签和悬浮窗口读取同一份媒体库。
 - [工作台](../../examples/plugins/community-alt-shell)可用 `app.home` 打开四语指引。将 `app.guide.ui` 绑定至同一插件可查看 HTML 版本。启动后手动重看不会改写已读版本。
 
-测试与已知边界见[第八轮报告](ROUND8-FIX-REPORT.md)。
+主程序的历史测试与边界记录见[插件架构验收报告](https://github.com/braze-taffo/tellev/blob/d692d79d5c96d5253c29f8b8a6c443702fbdce4b/docs/plugin-architecture/ROUND8-FIX-REPORT.md)。

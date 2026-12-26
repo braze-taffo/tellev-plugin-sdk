@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tellev 插件开发"
+  short_description: "为 Tellev 创建聊天工具、独立页面或服务，验证并打包成可安装插件"
+  default_prompt: "使用 $tellev-plugin-developer 实现我描述的插件，交付源码、可安装的 .tvplugin 文件和操作说明。"

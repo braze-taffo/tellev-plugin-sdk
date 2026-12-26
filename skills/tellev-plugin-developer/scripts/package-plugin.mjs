@@ -51,7 +51,7 @@ function buildZipBuffer(files) {
     local.writeUInt16LE(0x0800, 6); // UTF-8 flag
     local.writeUInt16LE(8, 8); // deflate
     local.writeUInt16LE(0, 10);
-    local.writeUInt16LE(0, 12);
+    local.writeUInt16LE(33, 12); // DOS date 1980-01-01, stable across rebuilds.
     local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(compressed.length, 18);
     local.writeUInt32LE(raw.length, 22);
@@ -68,7 +68,7 @@ function buildZipBuffer(files) {
     central.writeUInt16LE(0x0800, 8);
     central.writeUInt16LE(8, 10);
     central.writeUInt16LE(0, 12);
-    central.writeUInt16LE(0, 14);
+    central.writeUInt16LE(33, 14);
     central.writeUInt32LE(crc, 16);
     central.writeUInt32LE(compressed.length, 20);
     central.writeUInt32LE(raw.length, 24);
@@ -114,8 +114,22 @@ if (!validation.valid) {
 
 const { id, version } = validation.manifest;
 const outFile = process.argv[3] || path.resolve(process.cwd(), `${id}-${version}.tvplugin`);
-fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+const outDir = path.dirname(path.resolve(outFile));
+fs.mkdirSync(outDir, { recursive: true });
+const relativeDir = path.relative(fs.realpathSync(pluginDir), fs.realpathSync(outDir));
+if (!path.isAbsolute(relativeDir) && relativeDir !== ".." && !relativeDir.startsWith(".." + path.sep)) {
+  console.error("输出目录必须在插件目录以外，避免将旧包再次打包。");
+  process.exit(1);
+}
+if (!/\.(tvplugin|zip)$/i.test(outFile) || fs.lstatSync(outFile, { throwIfNoEntry: false })?.isSymbolicLink()) {
+  console.error("请选择 .tvplugin 或 .zip 文件，不能写入链接。");
+  process.exit(1);
+}
 const files = collectFiles(path.resolve(pluginDir));
 const zipBuf = buildZipBuffer(files);
+if (zipBuf.length > 8 * 1024 * 1024) {
+  console.error("插件包超过市场的 8 MiB 限制，请压缩资源后再打包。");
+  process.exit(1);
+}
 fs.writeFileSync(outFile, zipBuf);
 console.log(`PACKAGED: ${outFile} (${files.length} files, ${zipBuf.length} bytes)`);

@@ -1,23 +1,21 @@
 {
   "id": "community.my-basic-plugin",
-  "name": "基础插件模板",
+  "name": "插入旁白",
   "version": "1.0.0",
-  "author": "Your Name",
-  "description": "监听聊天事件并向输入栏贡献按钮的最小后台插件模板（零 WebView）",
+  "description": "在聊天输入框插入一段可编辑的动作描写，等待用户发送。",
   "category": "utility",
-  "minHostVersion": "1.7.0",
+  "minHostVersion": "2.0.0",
   "main": "main.js",
-  "listens": ["chat.message.saved"],
   "uiContributions": [
     {
-      "id": "basic-btn",
+      "id": "insert-cue",
       "slot": "chat.input.tools",
       "type": "button",
-      "label": "示例按钮",
+      "label": "插入旁白",
       "action": "invoke_action",
-      "target": "basic-btn"
+      "target": "insert-cue"
     }
   ],
-  "permissions": ["storage", "events", "ui.register", "chat.read"],
-  "lifecycle": "background_events"
+  "permissions": ["ui.register"],
+  "lifecycle": "on_demand"
 }

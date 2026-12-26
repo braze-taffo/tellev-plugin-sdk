@@ -15,7 +15,7 @@ WebView 内用 `window.tellev.call(name, params)`，QuickJS 内用 `ctx.call(nam
   "id": "community.draft-list",
   "name": "草稿列表",
   "version": "1.0.0",
-  "minHostVersion": "1.7.2",
+  "minHostVersion": "2.0.0",
   "ui": "index.html",
   "permissions": ["ui.register", "service.call", "creation.read"],
   "optional": ["host.creation"]
@@ -54,7 +54,7 @@ document.getElementById('load').onclick = async () => {
 </html>
 ```
 
-用 `node plugin-sdk/tools/validate-plugin.mjs <目录>` 校验，用 `node plugin-sdk/tools/package-plugin.mjs <目录> <输出.tvplugin>` 打包。第八轮沿用原应用版本，`minHostVersion` 不能区分同版本的旧包。开发时使用本分支 APK，兼容旧包时还需处理服务缺失。
+先运行 `validate-plugin.mjs`，再用 `package-plugin.mjs` 生成 `.tvplugin`。本 SDK 以 Tellev 2.0.0 为目标。兼容旧包时还需处理服务缺失。
 
 ## 两类接口
 
